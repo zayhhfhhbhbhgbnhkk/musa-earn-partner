@@ -262,23 +262,31 @@ function renderLoc(){
   const area = $("locArea"); const list = $("leadList");
   list.innerHTML = "";
   const chNames = {whatsapp:"WhatsApp Leads",facebook:"Facebook Leads",instagram:"Instagram Leads",threads:"Threads Leads",x:"X Leads",twitter:"X Leads",youtube:"YouTube Leads"};
-  const crumbs = [section==="website"?"Website Leads":"TradeBull Leads", loc.cat, loc.country, loc.city, loc.area, loc.ch ? (chNames[String(loc.ch).toLowerCase()] || loc.ch+" Leads") : null].filter(Boolean);
+  const crumbs = [section==="website"?"Website Leads":"TradeBull Leads", loc.ch ? (chNames[String(loc.ch).toLowerCase()] || loc.ch+" Leads") : null, loc.cat, loc.country, loc.city, loc.area].filter(Boolean);
   let html = `<div class="crumbs">` +
     crumbs.map((c,i) => `${i?'<span class="sep">/</span>':""}<span class="crumb ${i===crumbs.length-1?"on":""}">${esc(c)}</span>`).join("") +
     `<span class="crumb">${leads.length} available</span></div>`;
-  if (loc.cat || loc.country) html += `<button class="btn ghost sm" id="locBack">${ICONS.back} Back</button>`;
+  if (loc.ch || loc.cat || loc.country) html += `<button class="btn ghost sm" id="locBack">${ICONS.back} Back</button>`;
 
   const locButtons = counts => Object.entries(counts).sort((a,b)=>b[1]-a[1])
     .map(([c,n]) => `<button class="locbtn" data-loc-val="${esc(c)}"><span class="loc-l">${ICONS.pin}${esc(c)}</span><span style="display:flex;align-items:center;gap:10px"><span class="cnt">${n} leads</span><span class="chev">${ICONS.chev}</span></span></button>`).join("");
 
   let level = null;
-  const catLeads = (section==="website" && loc.cat) ? leads.filter(l => categoryOf(l)===loc.cat) : leads;
-  if (section==="website" && !loc.cat) {
+  const chLeads = loc.ch ? leads.filter(l => String(l.channel||"other").toLowerCase()===loc.ch) : leads;
+  const catLeads = (section==="website" && loc.cat) ? chLeads.filter(l => categoryOf(l)===loc.cat) : chLeads;
+  if (!loc.ch) {
+    level = "ch";
+    const counts = {};
+    leads.forEach(l => { const c = String(l.channel||"other").toLowerCase(); counts[c] = (counts[c]||0)+1; });
+    html += leads.length ? Object.entries(counts).sort((a,b)=>b[1]-a[1])
+      .map(([c,n]) => `<button class="locbtn" data-loc-val="${esc(c)}"><span class="loc-l">${ICONS.pin}${esc(chNames[c] || c+" Leads")}</span><span style="display:flex;align-items:center;gap:10px"><span class="cnt">${n} leads</span><span class="chev">${ICONS.chev}</span></span></button>`).join("")
+      : emptyState("No leads available yet", "There are no leads in this section right now. New leads are added regularly, please check back soon.");
+  } else if (section==="website" && !loc.cat) {
     level = "cat";
     const counts = {};
-    leads.forEach(l => { const c = categoryOf(l); counts[c] = (counts[c]||0)+1; });
-    html += leads.length ? locButtons(counts)
-      : emptyState("No leads available yet", "There are no leads in this section right now. New leads are added regularly, please check back soon.");
+    chLeads.forEach(l => { const c = categoryOf(l); counts[c] = (counts[c]||0)+1; });
+    html += chLeads.length ? locButtons(counts)
+      : emptyState("No leads available yet", "There are no leads in this channel right now. New leads are added regularly, please check back soon.");
   } else if (!loc.country) {
     level = "country";
     const counts = {};
@@ -296,25 +304,18 @@ function renderLoc(){
     catLeads.filter(l=>(l.country||"Other")===loc.country && (l.city||"Other")===loc.city)
       .forEach(l => counts[l.area||"Other"] = (counts[l.area||"Other"]||0)+1);
     html += locButtons(counts);
-  } else if (!loc.ch) {
-    level = "ch";
-    const counts = {};
-    catLeads.filter(l=>(l.country||"Other")===loc.country && (l.city||"Other")===loc.city && (l.area||"Other")===loc.area)
-      .forEach(l => { const c = String(l.channel||"other").toLowerCase(); counts[c] = (counts[c]||0)+1; });
-    html += Object.entries(counts).sort((a,b)=>b[1]-a[1])
-      .map(([c,n]) => `<button class="locbtn" data-loc-val="${esc(c)}"><span class="loc-l">${ICONS.pin}${esc(chNames[c] || c+" Leads")}</span><span style="display:flex;align-items:center;gap:10px"><span class="cnt">${n} leads</span><span class="chev">${ICONS.chev}</span></span></button>`).join("");
   }
   area.innerHTML = html;
   const back = $("locBack");
   if (back) back.onclick = () => {
-    if (loc.ch) loc.ch = null; else if (loc.area) loc.area = null; else if (loc.city) loc.city = null; else if (loc.country) loc.country = null; else loc.cat = null;
+    if (loc.area) loc.area = null; else if (loc.city) loc.city = null; else if (loc.country) loc.country = null; else if (loc.cat) loc.cat = null; else loc.ch = null;
     renderLoc();
   };
   if (level) area.querySelectorAll("[data-loc-val]").forEach(b => b.onclick = () => { loc[level] = b.dataset.locVal; renderLoc(); });
   if (loc.country && loc.city && loc.area && loc.ch) {
     const sel = catLeads.filter(l => (l.country||"Other")===loc.country && (l.city||"Other")===loc.city && (l.area||"Other")===loc.area && String(l.channel||"other").toLowerCase()===loc.ch);
     list.innerHTML = sel.length ? sel.slice(0,60).map(l => leadCard(l,false)).join("")
-      : emptyState("No leads in this channel", "All leads in this channel have been claimed. Please choose another channel.");
+      : emptyState("No leads in this area", "All leads in this area have been claimed. Please choose another area.");
     bindLeadButtons(list);
   }
 }
