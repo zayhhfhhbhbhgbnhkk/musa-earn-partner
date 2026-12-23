@@ -125,8 +125,8 @@ function pitchFor(lead){
   const pakistan = String(lead.country || "").trim().toLowerCase() === "pakistan";
   if (lead.section === "tradebull") {
     if (pakistan)
-      return "Assalam o Alaikum. Ek tool hai TradeBull (tradebull.fly.dev) jo Forex, Deriv aur Binance Futures market ko analyse karke UP/DOWN % chances, confidence aur reasons batata hai. Signup par 10 credits free milte hain, pehle free mein khud use karke dekhein, result pasand aaye to aage bhi use kar sakte hain.";
-    return "Assalam o Alaikum. There is a tool called TradeBull (tradebull.fly.dev) that analyses the Forex, Deriv and Binance Futures market and shows UP/DOWN % chances, confidence and reasons. You get 10 free credits on signup, try it free first and if you like the result you can keep using it.";
+      return "Assalam o Alaikum. Ek tool hai TradeBull (trade-bull.vercel.app) jo Forex, Deriv aur Binance Futures market ko analyse karke UP/DOWN % chances, confidence aur reasons batata hai. Signup par 10 credits free milte hain, pehle free mein khud use karke dekhein, result pasand aaye to aage bhi use kar sakte hain.";
+    return "Assalam o Alaikum. There is a tool called TradeBull (trade-bull.vercel.app) that analyses the Forex, Deriv and Binance Futures market and shows UP/DOWN % chances, confidence and reasons. You get 10 free credits on signup, try it free first and if you like the result you can keep using it.";
   }
   const st = String(lead.status || "").toUpperCase();
   if (pakistan) {
