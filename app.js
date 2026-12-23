@@ -60,8 +60,8 @@ function channelBadge(ch){
 }
 function pitchFor(lead){
   if (lead.section === "tradebull")
-    return "Assalam o Alaikum. If you trade on Forex, Deriv or Binance, you can try the TradeBull analysis tool with free credits. The tool shows the market direction and a confidence level for every setup. There is no profit guarantee, so please test it with the free credits first.";
-  return `Assalam o Alaikum. I noticed that ${lead.name} does not have a website yet. We can build a professional website for your business where customers can view your products or menu and order directly on WhatsApp. Would you like me to send you a demo?`;
+    return "Assalam o Alaikum. Agar aap Forex, Deriv ya Binance par trade karte hain to aap TradeBull ka analysis tool free credits se try kar sakte hain. Ye tool market ki direction aur confidence batata hai. Profit ki koi guarantee nahi hoti, is liye pehle free credits se check kar lein.";
+  return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki abhi website nahi hai. Hum aap ke business ke liye professional website bana sakte hain jahan customer aap ke products ya menu dekh kar seedha WhatsApp par order karega. Agar aap chahein to main aap ko demo bhej dun?`;
 }
 function sourceLine(lead){
   const src = lead.source || lead.postLink || lead.profileUrl || "";
