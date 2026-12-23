@@ -12,24 +12,41 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rs = n => "Rs. " + Number(n || 0).toLocaleString("en-PK");
 
-let me = null;          // auth user
-let myDoc = null;       // mep_users doc
+let me = null;
+let myDoc = null;
 let settings = { websitePct: 20, tradebullPct: 20 };
-let availLeads = [];    // claimedBy == null
+let availLeads = [];
 let myLeads = [];
 let section = "website";
 let loc = { country: null, city: null, area: null };
 
-function showErr(m){ const b=$("errBox"); b.textContent=m; b.style.display=m?"block":"none"; window.scrollTo({top:0,behavior:"smooth"}); }
+const ICONS = {
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor"/></svg>',
+  empty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8.5 11h5"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+};
+function emptyState(title, text){
+  return `<div class="empty">${ICONS.empty}<p class="t">${esc(title)}</p><p>${esc(text)}</p></div>`;
+}
+function initial(name){
+  const c = String(name || "?").trim().charAt(0).toUpperCase();
+  return esc(c || "?");
+}
+
+function showErr(m){ const b=$("errBox"); b.textContent=m; b.style.display=m?"block":"none"; if(m) window.scrollTo({top:0,behavior:"smooth"}); }
 function showOk(m){ const b=$("okBox"); b.textContent=m; b.style.display=m?"block":"none"; }
 function cleanErr(e){
   const c = e?.code || "";
-  if (c.includes("email-already-in-use")) return "Ye username pehle se bana hua hai. Login karo ya doosra username rakho.";
-  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "Username ya password ghalat hai.";
-  if (c.includes("weak-password")) return "Password kam az kam 6 characters ka rakho.";
-  if (c.includes("permission-denied")) return "Permission nahi mili. Account approve hua hai ya nahi, admin se confirm karo.";
-  if (c.includes("network")) return "Internet ka masla hai, dobara try karo.";
-  return "Masla aa gaya: " + (e?.message || e);
+  if (c.includes("email-already-in-use")) return "This username is already taken. Log in instead, or choose a different username.";
+  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "Incorrect username or password.";
+  if (c.includes("weak-password")) return "Password must be at least 6 characters long.";
+  if (c.includes("permission-denied")) return "Access denied. Please confirm with the admin that your account has been approved.";
+  if (c.includes("network")) return "Network problem. Please check your connection and try again.";
+  return "Something went wrong: " + (e?.message || e);
 }
 function waNum(p){
   let d = String(p||"").replace(/\D/g,"");
@@ -42,14 +59,14 @@ function channelBadge(ch){
   return `<span class="badge ${m[0]}">${esc(m[1])}</span>`;
 }
 function pitchFor(lead){
-  if (lead.pitch) return lead.pitch;
   if (lead.section === "tradebull")
-    return `Assalam o Alaikum, agar aap Forex, Deriv ya Binance par trade karte hain to aap TradeBull ka analysis tool free credits se try kar sakte hain. Ye tool market ki direction aur confidence batata hai. Profit ki koi guarantee nahi hoti, pehle credits se check karein.`;
-  return `Assalam o Alaikum, maine dekha aap ke business ${lead.name} ki website nahi hai. Hum aap ke business ke liye professional website bana sakte hain jahan customer seedha WhatsApp par order karega. Agar aap chahein to main aap ko demo bhej dun?`;
+    return "Assalam o Alaikum. If you trade on Forex, Deriv or Binance, you can try the TradeBull analysis tool with free credits. The tool shows the market direction and a confidence level for every setup. There is no profit guarantee, so please test it with the free credits first.";
+  return `Assalam o Alaikum. I noticed that ${lead.name} does not have a website yet. We can build a professional website for your business where customers can view your products or menu and order directly on WhatsApp. Would you like me to send you a demo?`;
 }
 function sourceLine(lead){
   const src = lead.source || lead.postLink || lead.profileUrl || "";
-  return `Lead kahan se mili: ${esc(lead.channel||"")} ${src ? "— " + esc(src) : ""}`;
+  const label = "Lead source: " + (lead.channel || "online") + (src ? " — " + src : "");
+  return `<div class="src">${ICONS.info}<span>${esc(label)}</span></div>`;
 }
 
 /* ---------- Auth tabs ---------- */
@@ -61,10 +78,10 @@ $("registerBtn").onclick = async () => {
   const username = $("rgUser").value.trim().toLowerCase();
   const wa = $("rgWa").value.trim();
   const p1 = $("rgPass").value, p2 = $("rgPass2").value;
-  if (!/^[a-z0-9_]{3,20}$/.test(username)) return showErr("Username 3-20 characters ka ho, sirf english letters, numbers aur _ use karo.");
-  if (waNum(wa).length < 10) return showErr("Sahi WhatsApp number likho.");
-  if (p1.length < 6) return showErr("Password kam az kam 6 characters ka rakho.");
-  if (p1 !== p2) return showErr("Password aur confirm password ek jaisay nahi hain.");
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return showErr("Username must be 3-20 characters and may contain only letters, numbers and underscore.");
+  if (waNum(wa).length < 10) return showErr("Please enter a valid WhatsApp number.");
+  if (p1.length < 6) return showErr("Password must be at least 6 characters long.");
+  if (p1 !== p2) return showErr("Password and confirm password do not match.");
   $("registerBtn").disabled = true;
   try {
     const cred = await createUserWithEmailAndPassword(auth, emailFromUsername(username), p1);
@@ -75,7 +92,7 @@ $("registerBtn").onclick = async () => {
       username, whatsapp: wa, partnerCode: code, status: "pending", balance: 0,
       createdAt: serverTimestamp()
     });
-    showOk("Account ban gaya. Admin WhatsApp par baat karke approve karega.");
+    showOk("Your account has been created. The admin will contact you on WhatsApp and approve it.");
   } catch(e){ showErr(cleanErr(e)); }
   $("registerBtn").disabled = false;
 };
@@ -84,7 +101,7 @@ $("loginBtn").onclick = async () => {
   showErr(""); showOk("");
   const username = $("liUser").value.trim().toLowerCase();
   const pass = $("liPass").value;
-  if (!username || !pass) return showErr("Username aur password likho.");
+  if (!username || !pass) return showErr("Please enter your username and password.");
   $("loginBtn").disabled = true;
   try { await signInWithEmailAndPassword(auth, emailFromUsername(username), pass); }
   catch(e){ showErr(cleanErr(e)); }
@@ -104,15 +121,15 @@ onAuthStateChanged(auth, async user => {
   }
   try {
     const snap = await getDoc(doc(db,"mep_users",user.uid));
-    if (!snap.exists()) { showErr("Account record nahi mila. Admin se rabta karo."); return; }
+    if (!snap.exists()) { showErr("Account record not found. Please contact the admin."); return; }
     myDoc = snap.data();
     if (myDoc.status !== "approved") {
       $("appView").classList.add("hidden");
       $("bottomNav").classList.add("hidden");
       $("pendingView").classList.remove("hidden");
-      if (myDoc.status === "blocked") { $("pendingTitle").textContent = "Account Block Hai"; $("pendingText").textContent = "Tumhara account block kar diya gaya hai. Admin se WhatsApp par baat karo."; }
-      if (myDoc.status === "rejected") { $("pendingTitle").textContent = "Account Reject Ho Gaya"; $("pendingText").textContent = "Tumhara account approve nahi hua. Admin se WhatsApp par baat karo."; }
-      $("pendingWa").href = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent("Assalam o Alaikum, main " + myDoc.username + " hun. Maine Musa Earn Partner par account banaya hai, approval ke liye message kar raha hun.")}`;
+      if (myDoc.status === "blocked") { $("pendingTitle").textContent = "Account Blocked"; $("pendingText").textContent = "Your account has been blocked. Please contact the admin on WhatsApp."; }
+      if (myDoc.status === "rejected") { $("pendingTitle").textContent = "Account Not Approved"; $("pendingText").textContent = "Your account was not approved. Please contact the admin on WhatsApp."; }
+      $("pendingWa").href = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent("Assalam o Alaikum. I am " + myDoc.username + ". I have created an account on Musa Earn Partner and I am writing for account approval.")}`;
       return;
     }
     $("pendingView").classList.add("hidden");
@@ -126,12 +143,12 @@ onAuthStateChanged(auth, async user => {
 async function loadAll(){
   const s = await getDoc(doc(db,"mep_settings","commission"));
   if (s.exists()) settings = s.data();
-  $("helloName").textContent = "Assalam o Alaikum, " + myDoc.username;
-  $("partnerCodeLine").textContent = "Tumhara Partner Code: " + (myDoc.partnerCode || "-");
+  $("helloName").textContent = "Welcome, " + myDoc.username;
+  $("partnerCodeLine").textContent = "Your Partner Code: " + (myDoc.partnerCode || "-");
   $("ratesLine").innerHTML =
-    `Website deal par commission: <b>${settings.websitePct}%</b><br>` +
-    `TradeBull credit deposit par commission: <b>${settings.tradebullPct}%</b><br>` +
-    `Masalan Rs. 15,000 ki website deal par tumhein ${rs(15000*settings.websitePct/100)} milenge.`;
+    `Website deal commission: <b>${settings.websitePct}%</b><br>` +
+    `TradeBull credit deposit commission: <b>${settings.tradebullPct}%</b><br>` +
+    `For example, on a Rs. 15,000 website deal you earn <b>${rs(15000*settings.websitePct/100)}</b>.`;
   await Promise.all([loadLeads(), loadDeals(), loadWithdrawals()]);
   renderHome();
 }
@@ -163,26 +180,33 @@ function renderLoc(){
   const leads = sectionLeads();
   const area = $("locArea"); const list = $("leadList");
   list.innerHTML = "";
-  const backBtn = loc.country ? `<button class="btn ghost sm" id="locBack">Back</button>` : "";
-  const crumb = [section==="website"?"Website Leads":"TradeBull Leads", loc.country, loc.city, loc.area].filter(Boolean).join(" / ");
-  let html = `<p class="mut" style="margin:8px 0">${esc(crumb)} — ${leads.length} leads available</p>${backBtn}`;
+  const crumbs = [section==="website"?"Website Leads":"TradeBull Leads", loc.country, loc.city, loc.area].filter(Boolean);
+  let html = `<div class="crumbs">` +
+    crumbs.map((c,i) => `${i?'<span class="sep">/</span>':""}<span class="crumb ${i===crumbs.length-1?"on":""}">${esc(c)}</span>`).join("") +
+    `<span class="crumb">${leads.length} available</span></div>`;
+  if (loc.country) html += `<button class="btn ghost sm" id="locBack">${ICONS.back} Back</button>`;
+
+  const locButtons = counts => Object.entries(counts).sort((a,b)=>b[1]-a[1])
+    .map(([c,n]) => `<button class="locbtn" data-loc-val="${esc(c)}"><span class="loc-l">${ICONS.pin}${esc(c)}</span><span style="display:flex;align-items:center;gap:10px"><span class="cnt">${n} leads</span><span class="chev">${ICONS.chev}</span></span></button>`).join("");
+
+  let level = null;
   if (!loc.country) {
+    level = "country";
     const counts = {};
     leads.forEach(l => counts[l.country||"Other"] = (counts[l.country||"Other"]||0)+1);
-    html += Object.entries(counts).sort((a,b)=>b[1]-a[1])
-      .map(([c,n]) => `<button class="locbtn" data-loc="country" data-val="${esc(c)}">${esc(c)}<span>${n} leads</span></button>`).join("");
-    if (!leads.length) html += `<div class="card"><p class="mut">Abhi is section mein koi lead available nahi. Nayi leads jald upload hongi.</p></div>`;
+    html += leads.length ? locButtons(counts)
+      : emptyState("No leads available yet", "There are no leads in this section right now. New leads are added regularly, please check back soon.");
   } else if (!loc.city) {
+    level = "city";
     const counts = {};
     leads.filter(l=>(l.country||"Other")===loc.country).forEach(l => counts[l.city||"Other"] = (counts[l.city||"Other"]||0)+1);
-    html += Object.entries(counts).sort((a,b)=>b[1]-a[1])
-      .map(([c,n]) => `<button class="locbtn" data-loc="city" data-val="${esc(c)}">${esc(c)}<span>${n} leads</span></button>`).join("");
+    html += locButtons(counts);
   } else if (!loc.area) {
+    level = "area";
     const counts = {};
     leads.filter(l=>(l.country||"Other")===loc.country && (l.city||"Other")===loc.city)
       .forEach(l => counts[l.area||"Other"] = (counts[l.area||"Other"]||0)+1);
-    html += Object.entries(counts).sort((a,b)=>b[1]-a[1])
-      .map(([c,n]) => `<button class="locbtn" data-loc="area" data-val="${esc(c)}">${esc(c)}<span>${n} leads</span></button>`).join("");
+    html += locButtons(counts);
   }
   area.innerHTML = html;
   const back = $("locBack");
@@ -190,39 +214,52 @@ function renderLoc(){
     if (loc.area) loc.area = null; else if (loc.city) loc.city = null; else loc.country = null;
     renderLoc();
   };
-  area.querySelectorAll("[data-loc]").forEach(b => b.onclick = () => { loc[b.dataset.loc] = b.dataset.val; renderLoc(); });
+  if (level) area.querySelectorAll("[data-loc-val]").forEach(b => b.onclick = () => { loc[level] = b.dataset.locVal; renderLoc(); });
   if (loc.country && loc.city && loc.area) {
     const sel = leads.filter(l => (l.country||"Other")===loc.country && (l.city||"Other")===loc.city && (l.area||"Other")===loc.area);
-    list.innerHTML = sel.slice(0,60).map(l => leadCard(l,false)).join("") ||
-      `<div class="card"><p class="mut">Yahan koi lead nahi.</p></div>`;
+    list.innerHTML = sel.length ? sel.slice(0,60).map(l => leadCard(l,false)).join("")
+      : emptyState("No leads in this area", "All leads in this area have been claimed. Please choose another area.");
     bindLeadButtons(list);
   }
 }
 function leadCard(l, mine){
   const phone = l.phone || "";
   const waLink = phone ? `https://wa.me/${waNum(phone)}?text=${encodeURIComponent(pitchFor(l))}` : (l.profileUrl || l.postLink || "#");
-  const statuses = ["claimed","message_bheja","reply_aaya","interested","admin_contact","deal_pending","not_interested"];
-  const statusNames = {claimed:"Lead li hai",message_bheja:"Message bheja",reply_aaya:"Reply aaya",interested:"Interested hai",admin_contact:"Admin se contact karwaya",deal_pending:"Deal pending",deal_done:"Deal done",not_interested:"Not interested"};
+  const statuses = ["claimed","message_sent","reply_received","interested","admin_contact","deal_pending","not_interested"];
+  const statusNames = {claimed:"Lead claimed",message_bheja:"Message sent",message_sent:"Message sent",reply_aaya:"Reply received",reply_received:"Reply received",interested:"Customer interested",admin_contact:"Connected with admin",deal_pending:"Deal pending",deal_done:"Deal completed",not_interested:"Not interested"};
+  const place = [l.area,l.city,l.country].filter(Boolean).join(", ");
   return `<div class="lead">
-    <div class="name">${esc(l.name)} ${channelBadge(l.channel)}</div>
-    <div class="meta">${esc(l.type||"")}<br>${esc([l.area,l.city,l.country].filter(Boolean).join(", "))}${l.status?` • Website: ${esc(l.status)}`:""}${phone?`<br>Number: ${esc(phone)}`:""}${l.handle && l.handle!=="None"?`<br>Handle: ${esc(l.handle)}`:""}</div>
-    <div class="src">${sourceLine(l)}</div>
-    ${mine ? `<div class="pitch">${esc(pitchFor(l))}</div>
-    <label>Status</label>
+    <div class="lead-head">
+      <div class="avatar ${l.section==="tradebull"?"blue":""}">${initial(l.name)}</div>
+      <div style="min-width:0">
+        <div class="name">${esc(l.name)}</div>
+        <div class="sub">${esc(place)}</div>
+      </div>
+      <div style="margin-left:auto">${channelBadge(l.channel)}</div>
+    </div>
+    <div class="kv">
+      ${l.type?`<div><div class="k">Business</div><div class="v">${esc(l.type)}</div></div>`:""}
+      ${l.status?`<div><div class="k">Website Status</div><div class="v">${esc(l.status)}</div></div>`:""}
+      ${phone?`<div><div class="k">Phone</div><div class="v">${esc(phone)}</div></div>`:""}
+      ${l.handle && l.handle!=="None"?`<div><div class="k">Handle</div><div class="v">${esc(l.handle)}</div></div>`:""}
+    </div>
+    ${sourceLine(l)}
+    ${mine ? `<div class="pitch"><span class="pitch-t">Ready-Made Pitch</span>${esc(pitchFor(l))}</div>
+    <label>Lead Status</label>
     <select data-status="${l.id}">${statuses.map(s=>`<option value="${s}" ${l.leadStatus===s?"selected":""}>${statusNames[s]}</option>`).join("")}</select>
     <div class="row">
-      <a class="btn" target="_blank" rel="noopener" href="${esc(waLink)}">WhatsApp Par Deal Karo</a>
+      <a class="btn" target="_blank" rel="noopener" href="${esc(waLink)}">${ICONS.chat} Message on WhatsApp</a>
     </div>
     <div class="row">
-      <button class="btn gold" data-deal="${l.id}">Deal Final — Admin Ko Bhejo</button>
-    </div>` : `<div class="row"><button class="btn" data-claim="${l.id}">Lead Lo</button></div>`}
+      <button class="btn gold" data-deal="${l.id}">${ICONS.check} Deal Closed — Send to Admin</button>
+    </div>` : `<div class="row"><button class="btn" data-claim="${l.id}">${ICONS.check} Claim This Lead</button></div>`}
   </div>`;
 }
 function bindLeadButtons(root){
   root.querySelectorAll("[data-claim]").forEach(b => b.onclick = () => claimLead(b.dataset.claim, b));
   root.querySelectorAll("[data-deal]").forEach(b => b.onclick = () => sendDeal(b.dataset.deal, b));
   root.querySelectorAll("[data-status]").forEach(s => s.onchange = async () => {
-    try { await updateDoc(doc(db,"mep_leads",s.dataset.status), { leadStatus: s.value, statusAt: serverTimestamp() }); showOk("Status update ho gaya."); }
+    try { await updateDoc(doc(db,"mep_leads",s.dataset.status), { leadStatus: s.value, statusAt: serverTimestamp() }); showOk("Lead status updated."); }
     catch(e){ showErr(cleanErr(e)); }
   });
 }
@@ -232,24 +269,24 @@ async function claimLead(id, btn){
     await runTransaction(db, async tx => {
       const ref = doc(db,"mep_leads",id);
       const snap = await tx.get(ref);
-      if (!snap.exists()) throw new Error("Lead nahi mili.");
-      if (snap.data().claimedBy) throw new Error("Ye lead koi aur le gaya hai.");
+      if (!snap.exists()) throw new Error("This lead no longer exists.");
+      if (snap.data().claimedBy) throw new Error("This lead has already been claimed by another partner.");
       tx.update(ref, { claimedBy: me.uid, claimedByName: myDoc.username, claimedAt: serverTimestamp(), leadStatus: "claimed" });
     });
-    showOk("Lead tumhari ho gayi. Ab Meri Leads mein ja kar customer ko WhatsApp karo.");
+    showOk("Lead claimed successfully. Open My Leads to message the customer on WhatsApp.");
     await loadLeads(); renderHome();
   } catch(e){ showErr(e.message || cleanErr(e)); btn.disabled = false; }
 }
 function renderMyLeads(){
   const el = $("myLeadList");
   el.innerHTML = myLeads.length ? myLeads.map(l => leadCard(l,true)).join("")
-    : `<div class="card"><p class="mut">Abhi tum ne koi lead nahi li. Leads section se lead lo.</p></div>`;
+    : emptyState("No claimed leads yet", "You have not claimed any lead yet. Open the Leads section and claim your first lead.");
   bindLeadButtons(el);
 }
 async function sendDeal(leadId, btn){
   const lead = myLeads.find(l => l.id === leadId);
   if (!lead) return;
-  if (!confirm(`"${lead.name}" ki deal final hai? Admin ko deal request bheji jayegi.`)) return;
+  if (!confirm(`Is the deal with "${lead.name}" final? A deal request will be sent to the admin.`)) return;
   btn.disabled = true; showErr("");
   try {
     await addDoc(collection(db,"mep_deals"), {
@@ -260,7 +297,7 @@ async function sendDeal(leadId, btn){
       createdAt: serverTimestamp()
     });
     await updateDoc(doc(db,"mep_leads",leadId), { leadStatus: "deal_pending", statusAt: serverTimestamp() });
-    showOk("Deal request admin ko bhej di gayi. Admin deal amount likhega to commission pending mein dikhega.");
+    showOk("Deal request sent to the admin. Your commission will appear as pending once the admin confirms the deal amount.");
     await loadDeals();
   } catch(e){ showErr(cleanErr(e)); }
   btn.disabled = false;
@@ -275,16 +312,25 @@ async function loadDeals(){
   const pending = deals.filter(d => d.status === "pending_commission")
     .reduce((s,d) => s + Number(d.commission||0), 0);
   $("stPending").textContent = rs(pending);
-  const stBadge = {requested:["b-pend","Admin ke paas hai"],pending_commission:["b-pend","Commission Pending"],approved:["b-ok","Commission Approved"],rejected:["b-bad","Rejected"]};
+  const stBadge = {requested:["b-pend","With Admin"],pending_commission:["b-pend","Commission Pending"],approved:["b-ok","Commission Approved"],rejected:["b-bad","Rejected"]};
   $("dealList").innerHTML = deals.length ? deals.map(d => {
     const b = stBadge[d.status] || ["b-th", d.status];
     return `<div class="lead">
-      <div class="name">${esc(d.customerName)} <span class="badge ${b[0]}">${b[1]}</span></div>
-      <div class="meta">Section: ${esc(d.section)}${d.customerPhone?`<br>Customer: ${esc(d.customerPhone)}`:""}
-      ${d.dealAmount?`<br>Deal Amount: <b>${rs(d.dealAmount)}</b> • Commission ${d.commissionPct}% = <b>${rs(d.commission)}</b>`:"<br>Admin deal amount likhega to commission dikhega."}
-      ${d.rejectReason?`<br>Wajah: ${esc(d.rejectReason)}`:""}</div>
+      <div class="lead-head">
+        <div class="avatar gold">${initial(d.customerName)}</div>
+        <div style="min-width:0"><div class="name">${esc(d.customerName)}</div>
+        <div class="sub">${esc(d.section === "tradebull" ? "TradeBull Deal" : "Website Deal")}</div></div>
+        <div style="margin-left:auto"><span class="badge ${b[0]}">${b[1]}</span></div>
+      </div>
+      <div class="kv">
+        ${d.customerPhone?`<div><div class="k">Customer</div><div class="v">${esc(d.customerPhone)}</div></div>`:""}
+        ${d.dealAmount?`<div><div class="k">Deal Amount</div><div class="v">${rs(d.dealAmount)}</div></div>
+        <div><div class="k">Commission (${d.commissionPct}%)</div><div class="v">${rs(d.commission)}</div></div>`:""}
+      </div>
+      ${d.dealAmount?"":`<p class="meta">The commission will appear here once the admin confirms the deal amount.</p>`}
+      ${d.rejectReason?`<p class="meta">Reason: ${esc(d.rejectReason)}</p>`:""}
     </div>`;
-  }).join("") : `<div class="card"><p class="mut">Abhi koi deal nahi. Lead lo, customer ko deal karo, phir "Deal Final" dabao.</p></div>`;
+  }).join("") : emptyState("No deals yet", "Claim a lead, message the customer, and press Deal Closed once the order is final.");
 }
 
 /* ---------- Withdrawal ---------- */
@@ -294,20 +340,18 @@ $("wdBtn").onclick = async () => {
   const method = $("wdMethod").value;
   const account = $("wdAccount").value.trim();
   const title = $("wdTitle").value.trim();
-  if (!amount || amount <= 0) return showErr("Sahi amount likho.");
-  if (amount > Number(myDoc.balance||0)) return showErr("Amount tumhare balance se zyada hai. Balance: " + rs(myDoc.balance));
-  if (!account || !title) return showErr("Account number aur account title likho.");
+  if (!amount || amount <= 0) return showErr("Please enter a valid amount.");
+  if (amount > Number(myDoc.balance||0)) return showErr("The amount is higher than your balance. Your balance is " + rs(myDoc.balance) + ".");
+  if (!account || !title) return showErr("Please enter the account number and account title.");
   $("wdBtn").disabled = true;
   try {
-    let wid = null;
     await runTransaction(db, async tx => {
       const uref = doc(db,"mep_users",me.uid);
       const usnap = await tx.get(uref);
       const bal = Number(usnap.data().balance || 0);
-      if (amount > bal) throw new Error("Balance kam hai.");
+      if (amount > bal) throw new Error("Insufficient balance.");
       tx.update(uref, { balance: bal - amount });
       const wref = doc(collection(db,"mep_withdrawals"));
-      wid = wref.id;
       tx.set(wref, {
         uid: me.uid, username: myDoc.username, amount, method, account, title,
         status: "pending", createdAt: serverTimestamp()
@@ -315,8 +359,8 @@ $("wdBtn").onclick = async () => {
     });
     myDoc.balance = Number(myDoc.balance) - amount;
     renderHome();
-    showOk("Withdrawal submit ho gaya. Amount balance se cut ho gaya hai, ab pending hai.");
-    const msg = `Assalam o Alaikum, main ${myDoc.username} hun. Maine Musa Earn Partner par withdrawal lagaya hai.\nAmount: ${rs(amount)}\nMethod: ${method}\nAccount: ${account}\nTitle: ${title}`;
+    showOk("Withdrawal submitted. The amount has been deducted from your balance and is now pending.");
+    const msg = `Assalam o Alaikum. I am ${myDoc.username}. I have requested a withdrawal on Musa Earn Partner.\nAmount: ${rs(amount)}\nMethod: ${method}\nAccount: ${account}\nTitle: ${title}`;
     const waBtn = $("wdWaBtn");
     waBtn.href = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(msg)}`;
     waBtn.classList.remove("hidden");
@@ -333,13 +377,21 @@ async function loadWithdrawals(){
   $("wdList").innerHTML = list.length ? list.map(w => {
     const b = stBadge[w.status] || ["b-th", w.status];
     return `<div class="lead">
-      <div class="name">${rs(w.amount)} <span class="badge ${b[0]}">${b[1]}</span></div>
-      <div class="meta">${esc(w.method)} • ${esc(w.account)} • ${esc(w.title)}
-      ${w.transactionId?`<br>Transaction ID: <b>${esc(w.transactionId)}</b>`:""}
-      ${w.rejectReason?`<br>Wajah: ${esc(w.rejectReason)} — amount wapas balance mein aa gaya hai.`:""}</div>
+      <div class="lead-head">
+        <div class="avatar">${initial(w.method)}</div>
+        <div style="min-width:0"><div class="name">${rs(w.amount)}</div>
+        <div class="sub">${esc(w.method)}</div></div>
+        <div style="margin-left:auto"><span class="badge ${b[0]}">${b[1]}</span></div>
+      </div>
+      <div class="kv">
+        <div><div class="k">Account Number</div><div class="v">${esc(w.account)}</div></div>
+        <div><div class="k">Account Title</div><div class="v">${esc(w.title)}</div></div>
+        ${w.transactionId?`<div><div class="k">Transaction ID</div><div class="v">${esc(w.transactionId)}</div></div>`:""}
+      </div>
+      ${w.rejectReason?`<p class="meta">Reason: ${esc(w.rejectReason)} — the amount has been returned to your balance.</p>`:""}
       ${w.proofImage?`<img class="proof" src="${w.proofImage}" alt="Payment proof">`:""}
     </div>`;
-  }).join("") : `<div class="card"><p class="mut">Abhi koi withdrawal nahi.</p></div>`;
+  }).join("") : emptyState("No withdrawals yet", "Your withdrawal requests and payment proofs will appear here.");
 }
 
 /* ---------- Nav ---------- */

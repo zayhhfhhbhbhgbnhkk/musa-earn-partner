@@ -16,10 +16,26 @@ const waNum = p => { let d = String(p||"").replace(/\D/g,""); if (d.startsWith("
 let users = [], leads = [], deals = [], withdrawals = [];
 let settings = { websitePct: 20, tradebullPct: 20 };
 
-function showErr(m){ const b=$("errBox"); b.textContent=m; b.style.display=m?"block":"none"; window.scrollTo({top:0,behavior:"smooth"}); }
+const ICONS = {
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor"/></svg>',
+  empty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8.5 11h5"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>'
+};
+function emptyState(title, text){
+  return `<div class="empty">${ICONS.empty}<p class="t">${esc(title)}</p><p>${esc(text)}</p></div>`;
+}
+function initial(name){
+  const c = String(name || "?").trim().charAt(0).toUpperCase();
+  return esc(c || "?");
+}
+const LEAD_STATUS = {available:"Available",claimed:"Lead claimed",message_bheja:"Message sent",message_sent:"Message sent",reply_aaya:"Reply received",reply_received:"Reply received",interested:"Customer interested",admin_contact:"Connected with admin",deal_pending:"Deal pending",deal_done:"Deal completed",not_interested:"Not interested"};
+
+function showErr(m){ const b=$("errBox"); b.textContent=m; b.style.display=m?"block":"none"; if(m) window.scrollTo({top:0,behavior:"smooth"}); }
 function showOk(m){ const b=$("okBox"); b.textContent=m; b.style.display=m?"block":"none"; }
 
-/* PIN */
+/* PIN login */
 const pins = [...document.querySelectorAll(".pin")];
 pins.forEach((p,i) => {
   p.oninput = () => { p.value = p.value.replace(/\D/g,""); if (p.value && i < 5) pins[i+1].focus(); };
@@ -27,10 +43,10 @@ pins.forEach((p,i) => {
 });
 $("pinBtn").onclick = async () => {
   const pin = pins.map(p => p.value).join("");
-  if (pin.length !== 6) return showErr("Poora 6 digit PIN likho.");
+  if (pin.length !== 6) return showErr("Please enter the complete 6-digit PIN.");
   $("pinBtn").disabled = true; showErr("");
   try { await signInWithEmailAndPassword(auth, ADMIN_EMAIL, adminPasswordFromPin(pin)); }
-  catch(e){ showErr("PIN ghalat hai."); pins.forEach(p=>p.value=""); pins[0].focus(); }
+  catch(e){ showErr("Incorrect PIN. Please try again."); pins.forEach(p=>p.value=""); pins[0].focus(); }
   $("pinBtn").disabled = false;
 };
 $("logoutBtn").onclick = () => signOut(auth);
@@ -67,7 +83,7 @@ async function loadAll(){
     withdrawals = w.docs.map(x => ({ id:x.id, ...x.data() })).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
     if (s.exists()) settings = s.data();
     renderAll();
-  } catch(e){ showErr("Data load nahi hua: " + e.message); }
+  } catch(e){ showErr("Could not load data: " + e.message); }
 }
 function renderAll(){
   $("dUsers").textContent = users.length;
@@ -86,14 +102,23 @@ function renderAll(){
 /* Users */
 function userCard(u, pending){
   const st = {pending:["b-pend","Pending"],approved:["b-ok","Approved"],rejected:["b-bad","Rejected"],blocked:["b-bad","Blocked"]}[u.status] || ["b-th",u.status];
-  const wa = `https://wa.me/${waNum(u.whatsapp)}?text=${encodeURIComponent("Assalam o Alaikum " + u.username + ", main Musa Earn Partner se baat kar raha hun. Tum ne account banaya tha, kaam samjha deta hun.")}`;
+  const wa = `https://wa.me/${waNum(u.whatsapp)}?text=${encodeURIComponent("Assalam o Alaikum " + u.username + ". This is Musa Earn Partner. You created a partner account, let me explain how the work and commission system works.")}`;
   return `<div class="lead">
-    <div class="name">${esc(u.username)} <span class="badge ${st[0]}">${st[1]}</span></div>
-    <div class="meta">WhatsApp: ${esc(u.whatsapp)} • Partner Code: ${esc(u.partnerCode||"-")}<br>
-    Balance: <b>${rs(u.balance)}</b> • Leads: ${leads.filter(l=>l.claimedBy===u.id).length} • Deals: ${deals.filter(d=>d.uid===u.id).length}</div>
+    <div class="lead-head">
+      <div class="avatar blue">${initial(u.username)}</div>
+      <div style="min-width:0"><div class="name">${esc(u.username)}</div>
+      <div class="sub">Partner Code: ${esc(u.partnerCode||"-")}</div></div>
+      <div style="margin-left:auto"><span class="badge ${st[0]}">${st[1]}</span></div>
+    </div>
+    <div class="kv">
+      <div><div class="k">WhatsApp</div><div class="v">${esc(u.whatsapp)}</div></div>
+      <div><div class="k">Balance</div><div class="v">${rs(u.balance)}</div></div>
+      <div><div class="k">Claimed Leads</div><div class="v">${leads.filter(l=>l.claimedBy===u.id).length}</div></div>
+      <div><div class="k">Deals</div><div class="v">${deals.filter(d=>d.uid===u.id).length}</div></div>
+    </div>
     <div class="row">
-      <a class="btn ghost" target="_blank" rel="noopener" href="${wa}">WhatsApp Karo</a>
-      ${u.status!=="approved" ? `<button class="btn" data-ustatus="approved" data-uid="${u.id}">Approve</button>` : ""}
+      <a class="btn ghost" target="_blank" rel="noopener" href="${wa}">${ICONS.chat} WhatsApp</a>
+      ${u.status!=="approved" ? `<button class="btn" data-ustatus="approved" data-uid="${u.id}">${ICONS.check} Approve</button>` : ""}
       ${pending ? `<button class="btn red" data-ustatus="rejected" data-uid="${u.id}">Reject</button>` : ""}
       ${u.status!=="blocked" ? `<button class="btn red" data-ustatus="blocked" data-uid="${u.id}">Block</button>` : ""}
     </div>
@@ -102,14 +127,14 @@ function userCard(u, pending){
 function renderUsers(){
   const pend = users.filter(u=>u.status==="pending");
   $("pendingUsers").innerHTML = pend.length ? pend.map(u=>userCard(u,true)).join("")
-    : `<div class="card"><p class="mut">Koi pending user nahi.</p></div>`;
+    : emptyState("No pending users", "New partner registrations will appear here for approval.");
   $("allUsers").innerHTML = users.length ? users.map(u=>userCard(u,false)).join("")
-    : `<div class="card"><p class="mut">Abhi koi user nahi.</p></div>`;
+    : emptyState("No users yet", "No partner has registered yet.");
   document.querySelectorAll("[data-ustatus]").forEach(b => b.onclick = async () => {
     b.disabled = true;
     try {
       await updateDoc(doc(db,"mep_users",b.dataset.uid), { status: b.dataset.ustatus });
-      showOk("User " + b.dataset.ustatus + " ho gaya.");
+      showOk("User status updated to " + b.dataset.ustatus + ".");
       await loadAll();
     } catch(e){ showErr(e.message); b.disabled = false; }
   });
@@ -117,35 +142,47 @@ function renderUsers(){
 
 /* Leads */
 function leadAdminCard(l){
-  const owner = l.claimedBy ? (users.find(u=>u.id===l.claimedBy)?.username || l.claimedByName || "user") : null;
+  const owner = l.claimedBy ? (users.find(u=>u.id===l.claimedBy)?.username || l.claimedByName || "partner") : null;
+  const place = [l.area,l.city,l.country].filter(Boolean).join(", ");
   return `<div class="lead">
-    <div class="name">${esc(l.name)} <span class="badge ${l.section==="tradebull"?"b-fb":"b-wa"}">${esc(l.section||"website")}</span></div>
-    <div class="meta">${esc(l.type||"")}<br>${esc([l.area,l.city,l.country].filter(Boolean).join(", "))} • ${esc(l.channel||"")}${l.phone?`<br>Number: ${esc(l.phone)}`:""}
-    <br>${owner ? `Lead <b>${esc(owner)}</b> ke paas hai • Status: ${esc(l.leadStatus||"claimed")}` : "Available hai"}</div>
-    <div class="src">Lead kahan se mili: ${esc(l.source||l.postLink||l.profileUrl||"-")}</div>
-    <div class="row"><button class="btn red sm" data-dellead="${l.id}">Lead Delete Karo</button></div>
+    <div class="lead-head">
+      <div class="avatar ${l.section==="tradebull"?"blue":""}">${initial(l.name)}</div>
+      <div style="min-width:0"><div class="name">${esc(l.name)}</div>
+      <div class="sub">${esc(place)}</div></div>
+      <div style="margin-left:auto"><span class="badge ${l.section==="tradebull"?"b-fb":"b-wa"}">${l.section==="tradebull"?"TradeBull":"Website"}</span></div>
+    </div>
+    <div class="kv">
+      ${l.type?`<div><div class="k">Business</div><div class="v">${esc(l.type)}</div></div>`:""}
+      <div><div class="k">Channel</div><div class="v">${esc(l.channel||"-")}</div></div>
+      ${l.phone?`<div><div class="k">Phone</div><div class="v">${esc(l.phone)}</div></div>`:""}
+      <div><div class="k">Owner</div><div class="v">${owner ? esc(owner) : "Available"}</div></div>
+      ${owner?`<div><div class="k">Lead Status</div><div class="v">${esc(LEAD_STATUS[l.leadStatus] || l.leadStatus || "Claimed")}</div></div>`:""}
+    </div>
+    <div class="src">${ICONS.info}<span>Lead source: ${esc(l.source||l.postLink||l.profileUrl||"Not recorded")}</span></div>
+    <div class="row"><button class="btn red sm" data-dellead="${l.id}">${ICONS.trash} Delete Lead</button></div>
   </div>`;
 }
 function renderLeads(){
-  $("recentLeads").innerHTML = leads.slice(-30).reverse().map(leadAdminCard).join("") ||
-    `<div class="card"><p class="mut">Abhi koi lead nahi.</p></div>`;
+  $("recentLeads").innerHTML = leads.length ? leads.slice(-30).reverse().map(leadAdminCard).join("")
+    : emptyState("No leads yet", "Add a lead above or import leads in bulk to get started.");
   bindDeleteLead($("recentLeads"));
 }
 function bindDeleteLead(root){
   root.querySelectorAll("[data-dellead]").forEach(b => b.onclick = async () => {
-    if (!confirm("Ye lead delete kar dun?")) return;
-    try { await deleteDoc(doc(db,"mep_leads",b.dataset.dellead)); showOk("Lead delete ho gayi."); await loadAll(); }
+    if (!confirm("Delete this lead permanently?")) return;
+    try { await deleteDoc(doc(db,"mep_leads",b.dataset.dellead)); showOk("Lead deleted."); await loadAll(); }
     catch(e){ showErr(e.message); }
   });
 }
 $("searchBtn").onclick = () => {
   const q = $("searchInput").value.trim().toLowerCase();
   if (!q) return;
+  const digits = q.replace(/\D/g,"");
   const found = leads.filter(l =>
-    (l.phone||"").replace(/\D/g,"").includes(q.replace(/\D/g,"") || "###") ||
+    (digits && (l.phone||"").replace(/\D/g,"").includes(digits)) ||
     (l.name||"").toLowerCase().includes(q));
   $("searchResult").innerHTML = found.length ? found.slice(0,20).map(leadAdminCard).join("")
-    : `<p class="mut" style="margin-top:10px">Koi lead nahi mili.</p>`;
+    : emptyState("No matching lead", "No lead matches this number or name.");
   bindDeleteLead($("searchResult"));
 };
 function leadDoc(x){
@@ -161,8 +198,8 @@ function leadDoc(x){
 }
 $("addLeadBtn").onclick = async () => {
   const name = $("nlName").value.trim(), phone = $("nlPhone").value.trim();
-  if (!name) return showErr("Customer/business name likho.");
-  if (phone && leads.some(l => waNum(l.phone) === waNum(phone))) return showErr("Is number ki lead pehle se hai.");
+  if (!name) return showErr("Please enter the business or customer name.");
+  if (phone && leads.some(l => waNum(l.phone) === waNum(phone))) return showErr("A lead with this phone number already exists.");
   $("addLeadBtn").disabled = true;
   try {
     await addDoc(collection(db,"mep_leads"), leadDoc({
@@ -170,7 +207,7 @@ $("addLeadBtn").onclick = async () => {
       country:$("nlCountry").value.trim(), city:$("nlCity").value.trim(), area:$("nlArea").value.trim(),
       type:$("nlType").value.trim(), source:$("nlSource").value.trim(), pitch:$("nlPitch").value.trim()
     }));
-    showOk("Lead add ho gayi.");
+    showOk("Lead added successfully.");
     ["nlName","nlPhone","nlType","nlSource","nlPitch"].forEach(id=>$(id).value="");
     await loadAll();
   } catch(e){ showErr(e.message); }
@@ -178,8 +215,8 @@ $("addLeadBtn").onclick = async () => {
 };
 $("bulkBtn").onclick = async () => {
   let arr;
-  try { arr = JSON.parse($("bulkJson").value); } catch(e){ return showErr("JSON sahi nahi hai."); }
-  if (!Array.isArray(arr)) return showErr("JSON array hona chahiye.");
+  try { arr = JSON.parse($("bulkJson").value); } catch(e){ return showErr("Invalid JSON. Please check the format and try again."); }
+  if (!Array.isArray(arr)) return showErr("The JSON must be an array of leads.");
   $("bulkBtn").disabled = true;
   const existing = new Set(leads.map(l => waNum(l.phone)).filter(Boolean));
   let added = 0, skipped = 0;
@@ -189,8 +226,8 @@ $("bulkBtn").onclick = async () => {
     try { await addDoc(collection(db,"mep_leads"), leadDoc(x)); added++; if (num) existing.add(num); }
     catch(e){ skipped++; }
   }
-  $("bulkResult").textContent = `${added} leads import huin, ${skipped} skip huin (duplicate ya ghalat).`;
-  showOk("Bulk import ho gaya.");
+  $("bulkResult").textContent = added + " leads imported, " + skipped + " skipped (duplicate or invalid).";
+  showOk("Bulk import completed.");
   $("bulkBtn").disabled = false;
   await loadAll();
 };
@@ -199,18 +236,27 @@ $("bulkBtn").onclick = async () => {
 function dealCard(d, mode){
   const st = {requested:["b-pend","Deal Request"],pending_commission:["b-pend","Commission Pending"],approved:["b-ok","Approved"],rejected:["b-bad","Rejected"]}[d.status] || ["b-th",d.status];
   return `<div class="lead">
-    <div class="name">${esc(d.customerName)} <span class="badge ${st[0]}">${st[1]}</span></div>
-    <div class="meta">User: <b>${esc(d.username)}</b> (${esc(d.partnerCode||"")}) • Section: ${esc(d.section)}${d.customerPhone?`<br>Customer: ${esc(d.customerPhone)}`:""}
-    ${d.dealAmount?`<br>Deal: <b>${rs(d.dealAmount)}</b> • Commission ${d.commissionPct}% = <b>${rs(d.commission)}</b>`:""}
-    ${d.rejectReason?`<br>Wajah: ${esc(d.rejectReason)}`:""}</div>
-    ${mode==="request" ? `<label>Deal Amount (Rs.)</label>
-      <input inputmode="numeric" id="amt-${d.id}" placeholder="masalan 15000">
+    <div class="lead-head">
+      <div class="avatar gold">${initial(d.customerName)}</div>
+      <div style="min-width:0"><div class="name">${esc(d.customerName)}</div>
+      <div class="sub">${esc(d.section === "tradebull" ? "TradeBull Deal" : "Website Deal")}</div></div>
+      <div style="margin-left:auto"><span class="badge ${st[0]}">${st[1]}</span></div>
+    </div>
+    <div class="kv">
+      <div><div class="k">Partner</div><div class="v">${esc(d.username)}${d.partnerCode?" ("+esc(d.partnerCode)+")":""}</div></div>
+      ${d.customerPhone?`<div><div class="k">Customer</div><div class="v">${esc(d.customerPhone)}</div></div>`:""}
+      ${d.dealAmount?`<div><div class="k">Deal Amount</div><div class="v">${rs(d.dealAmount)}</div></div>
+      <div><div class="k">Commission (${d.commissionPct}%)</div><div class="v">${rs(d.commission)}</div></div>`:""}
+    </div>
+    ${d.rejectReason?`<p class="meta">Reason: ${esc(d.rejectReason)}</p>`:""}
+    ${mode==="request" ? `<label>Final Deal Amount (Rs.)</label>
+      <input inputmode="numeric" id="amt-${d.id}" placeholder="Enter the final deal amount">
       <div class="row">
-        <button class="btn" data-dealconfirm="${d.id}">Deal Confirm Karo</button>
+        <button class="btn" data-dealconfirm="${d.id}">${ICONS.check} Confirm Deal</button>
         <button class="btn red" data-dealreject="${d.id}">Reject</button>
       </div>` : ""}
     ${mode==="pending" ? `<div class="row">
-        <button class="btn" data-commissionapprove="${d.id}">Commission Approve Karo</button>
+        <button class="btn" data-commissionapprove="${d.id}">${ICONS.check} Approve Commission</button>
         <button class="btn red" data-dealreject="${d.id}">Reject</button>
       </div>` : ""}
   </div>`;
@@ -219,16 +265,16 @@ function renderDeals(){
   const req = deals.filter(d=>d.status==="requested");
   const pend = deals.filter(d=>d.status==="pending_commission");
   $("dealRequests").innerHTML = req.length ? req.map(d=>dealCard(d,"request")).join("")
-    : `<div class="card"><p class="mut">Koi deal request nahi.</p></div>`;
+    : emptyState("No deal requests", "When a partner closes a deal, the request will appear here.");
   $("pendingDeals").innerHTML = pend.length ? pend.map(d=>dealCard(d,"pending")).join("")
-    : `<div class="card"><p class="mut">Koi pending commission nahi.</p></div>`;
+    : emptyState("No pending commission", "Confirmed deals waiting for commission approval will appear here.");
   $("allDeals").innerHTML = deals.length ? deals.map(d=>dealCard(d,"view")).join("")
-    : `<div class="card"><p class="mut">Abhi koi deal nahi.</p></div>`;
+    : emptyState("No deals yet", "Completed and submitted deals will appear here.");
 
   document.querySelectorAll("[data-dealconfirm]").forEach(b => b.onclick = async () => {
     const d = deals.find(x=>x.id===b.dataset.dealconfirm);
     const amount = Number($("amt-"+d.id).value);
-    if (!amount || amount <= 0) return showErr("Deal amount likho.");
+    if (!amount || amount <= 0) return showErr("Please enter the final deal amount.");
     const pct = d.section === "tradebull" ? Number(settings.tradebullPct) : Number(settings.websitePct);
     const commission = Math.round(amount * pct / 100);
     b.disabled = true;
@@ -237,7 +283,7 @@ function renderDeals(){
         dealAmount: amount, commissionPct: pct, commission, status: "pending_commission",
         confirmedAt: serverTimestamp()
       });
-      showOk(`Deal confirm. ${d.username} ka commission ${rs(commission)} pending mein chala gaya.`);
+      showOk("Deal confirmed. Commission of " + rs(commission) + " for " + d.username + " is now pending approval.");
       await loadAll();
     } catch(e){ showErr(e.message); b.disabled = false; }
   });
@@ -248,21 +294,21 @@ function renderDeals(){
       await runTransaction(db, async tx => {
         const dref = doc(db,"mep_deals",d.id);
         const dsnap = await tx.get(dref);
-        if (dsnap.data().status !== "pending_commission") throw new Error("Deal pehle hi process ho chuki hai.");
+        if (dsnap.data().status !== "pending_commission") throw new Error("This deal has already been processed.");
         tx.update(dref, { status: "approved", approvedAt: serverTimestamp() });
         tx.update(doc(db,"mep_users",d.uid), { balance: increment(Number(d.commission||0)) });
         tx.update(doc(db,"mep_leads",d.leadId), { leadStatus: "deal_done" });
       });
-      showOk(`Commission approve. ${rs(d.commission)} ${d.username} ke balance mein aa gaya.`);
+      showOk("Commission approved. " + rs(d.commission) + " has been added to the balance of " + d.username + ".");
       await loadAll();
     } catch(e){ showErr(e.message); b.disabled = false; }
   });
   document.querySelectorAll("[data-dealreject]").forEach(b => b.onclick = async () => {
-    const reason = prompt("Reject ki wajah likho:");
+    const reason = prompt("Enter the reason for rejection:");
     if (reason === null) return;
     try {
       await updateDoc(doc(db,"mep_deals",b.dataset.dealreject), { status:"rejected", rejectReason: reason });
-      showOk("Deal reject ho gayi.");
+      showOk("Deal rejected.");
       await loadAll();
     } catch(e){ showErr(e.message); }
   });
@@ -272,17 +318,25 @@ function renderDeals(){
 function wdCard(w, pending){
   const st = {pending:["b-pend","Pending"],paid:["b-ok","Paid"],rejected:["b-bad","Rejected"]}[w.status] || ["b-th",w.status];
   return `<div class="lead">
-    <div class="name">${rs(w.amount)} — ${esc(w.username)} <span class="badge ${st[0]}">${st[1]}</span></div>
-    <div class="meta">${esc(w.method)} • Account: <b>${esc(w.account)}</b> • Title: ${esc(w.title)}
-    ${w.transactionId?`<br>Transaction ID: <b>${esc(w.transactionId)}</b>`:""}
-    ${w.rejectReason?`<br>Wajah: ${esc(w.rejectReason)}`:""}</div>
+    <div class="lead-head">
+      <div class="avatar">${initial(w.username)}</div>
+      <div style="min-width:0"><div class="name">${rs(w.amount)} — ${esc(w.username)}</div>
+      <div class="sub">${esc(w.method)}</div></div>
+      <div style="margin-left:auto"><span class="badge ${st[0]}">${st[1]}</span></div>
+    </div>
+    <div class="kv">
+      <div><div class="k">Account Number</div><div class="v">${esc(w.account)}</div></div>
+      <div><div class="k">Account Title</div><div class="v">${esc(w.title)}</div></div>
+      ${w.transactionId?`<div><div class="k">Transaction ID</div><div class="v">${esc(w.transactionId)}</div></div>`:""}
+    </div>
+    ${w.rejectReason?`<p class="meta">Reason: ${esc(w.rejectReason)}</p>`:""}
     ${w.proofImage?`<img class="proof" src="${w.proofImage}" alt="Payment proof">`:""}
     ${pending ? `<label>Transaction ID</label>
-      <input id="tid-${w.id}" placeholder="payment ki transaction ID">
+      <input id="tid-${w.id}" placeholder="Enter the payment transaction ID">
       <label>Payment Screenshot</label>
       <input type="file" accept="image/*" id="proof-${w.id}">
       <div class="row">
-        <button class="btn" data-wdpaid="${w.id}">Paid Mark Karo</button>
+        <button class="btn" data-wdpaid="${w.id}">${ICONS.check} Mark as Paid</button>
         <button class="btn red" data-wdreject="${w.id}">Reject</button>
       </div>` : ""}
   </div>`;
@@ -290,14 +344,14 @@ function wdCard(w, pending){
 function renderWithdrawals(){
   const pend = withdrawals.filter(w=>w.status==="pending");
   $("pendingWd").innerHTML = pend.length ? pend.map(w=>wdCard(w,true)).join("")
-    : `<div class="card"><p class="mut">Koi pending withdrawal nahi.</p></div>`;
+    : emptyState("No pending withdrawals", "Partner withdrawal requests will appear here.");
   $("allWd").innerHTML = withdrawals.length ? withdrawals.map(w=>wdCard(w,false)).join("")
-    : `<div class="card"><p class="mut">Abhi koi withdrawal nahi.</p></div>`;
+    : emptyState("No withdrawals yet", "All withdrawal requests and payment proofs will appear here.");
 
   document.querySelectorAll("[data-wdpaid]").forEach(b => b.onclick = async () => {
     const w = withdrawals.find(x=>x.id===b.dataset.wdpaid);
     const tid = $("tid-"+w.id).value.trim();
-    if (!tid) return showErr("Transaction ID likho.");
+    if (!tid) return showErr("Please enter the transaction ID.");
     b.disabled = true;
     try {
       let proofImage = "";
@@ -306,24 +360,24 @@ function renderWithdrawals(){
       await updateDoc(doc(db,"mep_withdrawals",w.id), {
         status: "paid", transactionId: tid, proofImage, paidAt: serverTimestamp()
       });
-      showOk("Withdrawal paid mark ho gaya. User ko proof dikhega.");
+      showOk("Withdrawal marked as paid. The partner can now see the payment proof.");
       await loadAll();
     } catch(e){ showErr(e.message); b.disabled = false; }
   });
   document.querySelectorAll("[data-wdreject]").forEach(b => b.onclick = async () => {
     const w = withdrawals.find(x=>x.id===b.dataset.wdreject);
-    const reason = prompt("Reject ki wajah likho:");
+    const reason = prompt("Enter the reason for rejection:");
     if (reason === null) return;
     b.disabled = true;
     try {
       await runTransaction(db, async tx => {
         const wref = doc(db,"mep_withdrawals",w.id);
         const wsnap = await tx.get(wref);
-        if (wsnap.data().status !== "pending") throw new Error("Withdrawal pehle hi process ho chuki hai.");
+        if (wsnap.data().status !== "pending") throw new Error("This withdrawal has already been processed.");
         tx.update(wref, { status:"rejected", rejectReason: reason });
         tx.update(doc(db,"mep_users",w.uid), { balance: increment(Number(w.amount||0)) });
       });
-      showOk("Withdrawal reject. Amount user ke balance mein wapas aa gaya.");
+      showOk("Withdrawal rejected. The amount has been returned to the partner balance.");
       await loadAll();
     } catch(e){ showErr(e.message); b.disabled = false; }
   });
@@ -349,10 +403,10 @@ $("saveSettingsBtn").onclick = async () => {
   const websitePct = Number($("setWebsite").value);
   const tradebullPct = Number($("setTradebull").value);
   if (!(websitePct >= 0 && websitePct <= 100) || !(tradebullPct >= 0 && tradebullPct <= 100))
-    return showErr("Commission 0 se 100 ke darmiyan rakho.");
+    return showErr("Commission percentage must be between 0 and 100.");
   try {
     await setDoc(doc(db,"mep_settings","commission"), { websitePct, tradebullPct });
     settings = { websitePct, tradebullPct };
-    showOk("Commission settings save ho gayin.");
+    showOk("Commission settings saved.");
   } catch(e){ showErr(e.message); }
 };

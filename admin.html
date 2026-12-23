@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Musa Earn Partner — Admin Panel</title>
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,26 +12,32 @@
   <div class="logo">M</div>
   <div class="brand">Musa Earn Partner<small>Admin Panel</small></div>
   <div class="spacer"></div>
-  <button class="btn ghost sm hidden" id="logoutBtn">Logout</button>
+  <button class="btn ghost sm hidden" id="logoutBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+    Log Out
+  </button>
 </div></div>
 
-<div class="wrap">
+<div class="wrap wide">
   <div class="err" id="errBox"></div>
   <div class="ok" id="okBox"></div>
 
   <section id="pinView">
-    <div class="card center" style="margin-top:40px">
-      <h2>Admin PIN</h2>
-      <p class="mut">6 digit PIN likho</p>
-      <div class="pinrow">
-        <input inputmode="numeric" maxlength="1" class="pin"><input inputmode="numeric" maxlength="1" class="pin"><input inputmode="numeric" maxlength="1" class="pin"><input inputmode="numeric" maxlength="1" class="pin"><input inputmode="numeric" maxlength="1" class="pin"><input inputmode="numeric" maxlength="1" class="pin">
+    <div class="card glow center pinwrap" style="padding:38px 26px">
+      <div class="pin-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg>
       </div>
-      <button class="btn full" id="pinBtn">Admin Login</button>
+      <h2>Admin Login</h2>
+      <p class="mut">Enter your 6-digit PIN to open the admin panel.</p>
+      <div class="pinrow">
+        <input inputmode="numeric" maxlength="1" class="pin" aria-label="PIN digit 1"><input inputmode="numeric" maxlength="1" class="pin" aria-label="PIN digit 2"><input inputmode="numeric" maxlength="1" class="pin" aria-label="PIN digit 3"><input inputmode="numeric" maxlength="1" class="pin" aria-label="PIN digit 4"><input inputmode="numeric" maxlength="1" class="pin" aria-label="PIN digit 5"><input inputmode="numeric" maxlength="1" class="pin" aria-label="PIN digit 6">
+      </div>
+      <button class="btn full" id="pinBtn">Log In</button>
     </div>
   </section>
 
   <section id="adminView" class="hidden">
-    <div class="tabs" id="adminTabs">
+    <div class="tabs scroll" id="adminTabs">
       <button class="tab on" data-tab="dash">Dashboard</button>
       <button class="tab" data-tab="users">Users</button>
       <button class="tab" data-tab="leads">Leads</button>
@@ -40,85 +47,131 @@
     </div>
 
     <div id="tab-dash" class="atab">
-      <div class="grid2">
-        <div class="stat"><div class="n" id="dUsers">0</div><div class="l">Total Users</div></div>
-        <div class="stat"><div class="n" id="dPendingUsers">0</div><div class="l">Pending Users</div></div>
-        <div class="stat"><div class="n" id="dLeads">0</div><div class="l">Total Leads</div></div>
-        <div class="stat"><div class="n" id="dClaimed">0</div><div class="l">Claimed Leads</div></div>
-        <div class="stat"><div class="n" id="dDeals">0</div><div class="l">Total Deals</div></div>
-        <div class="stat"><div class="n" id="dDealReq">0</div><div class="l">Deal Requests</div></div>
-        <div class="stat"><div class="n" id="dCommission">Rs. 0</div><div class="l">Approved Commission</div></div>
-        <div class="stat"><div class="n" id="dPendingWd">0</div><div class="l">Pending Withdrawals</div></div>
+      <div class="pagehead">
+        <h1>Dashboard</h1>
+        <p class="mut">Live overview of partners, leads, deals and payouts.</p>
       </div>
-      <button class="btn ghost full" id="refreshBtn">Data Refresh Karo</button>
+      <div class="grid4" style="margin-top:16px">
+        <div class="stat blue">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.1M18.5 15.4c1.6.7 2.7 2.2 3.1 4.6"/></svg></div>
+          <div class="n" id="dUsers">0</div><div class="l">Total Users</div>
+        </div>
+        <div class="stat gold">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <div class="n" id="dPendingUsers">0</div><div class="l">Pending Users</div>
+        </div>
+        <div class="stat">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+          <div class="n" id="dLeads">0</div><div class="l">Total Leads</div>
+        </div>
+        <div class="stat blue">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div class="n" id="dClaimed">0</div><div class="l">Claimed Leads</div>
+        </div>
+        <div class="stat">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8M12 8v8"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <div class="n" id="dDeals">0</div><div class="l">Total Deals</div>
+        </div>
+        <div class="stat gold">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg></div>
+          <div class="n" id="dDealReq">0</div><div class="l">Deal Requests</div>
+        </div>
+        <div class="stat">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18"/></svg></div>
+          <div class="n" id="dCommission">Rs. 0</div><div class="l">Approved Commission</div>
+        </div>
+        <div class="stat gold">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg></div>
+          <div class="n" id="dPendingWd">0</div><div class="l">Pending Withdrawals</div>
+        </div>
+      </div>
+      <button class="btn ghost full" id="refreshBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+        Refresh Data
+      </button>
     </div>
 
     <div id="tab-users" class="atab hidden">
-      <h2>Pending Users</h2>
+      <div class="section-title"><h2>Pending Users</h2></div>
+      <p class="mut">New registrations waiting for approval. Message the user on WhatsApp first, then approve.</p>
       <div id="pendingUsers"></div>
-      <h2 style="margin-top:20px">Sab Users</h2>
+      <div class="section-title"><h2>All Users</h2></div>
       <div id="allUsers"></div>
     </div>
 
     <div id="tab-leads" class="atab hidden">
       <div class="card">
         <h2>Customer Search</h2>
-        <p class="mut">Customer ka number ya business name likho — pata chalega lead kis user ke paas hai.</p>
-        <input id="searchInput" placeholder="number ya naam" style="margin-top:10px">
-        <button class="btn full" id="searchBtn">Search Karo</button>
+        <p class="mut">Search by customer number or business name to see which partner holds the lead.</p>
+        <input id="searchInput" placeholder="Enter a phone number or business name" style="margin-top:14px">
+        <button class="btn full" id="searchBtn">Search</button>
         <div id="searchResult"></div>
       </div>
+
       <div class="card">
-        <h2>Ek Lead Add Karo</h2>
-        <label>Section</label>
+        <h2>Add a Lead</h2>
+        <label for="nlSection">Section</label>
         <select id="nlSection"><option value="website">Website Lead</option><option value="tradebull">TradeBull Lead</option></select>
-        <label>Business / Customer Name</label><input id="nlName">
-        <label>Phone / WhatsApp Number</label><input id="nlPhone" placeholder="+923001234567">
-        <label>Channel</label>
+        <label for="nlName">Business / Customer Name</label>
+        <input id="nlName" placeholder="Enter the business or customer name">
+        <label for="nlPhone">Phone / WhatsApp Number</label>
+        <input id="nlPhone" inputmode="tel" placeholder="Enter the phone number with country code">
+        <label for="nlChannel">Channel</label>
         <select id="nlChannel"><option>whatsapp</option><option>instagram</option><option>facebook</option><option>threads</option><option>x</option></select>
-        <label>Country</label><input id="nlCountry" value="Pakistan">
-        <label>City</label><input id="nlCity" placeholder="Karachi">
-        <label>Area</label><input id="nlArea" placeholder="Lyari">
-        <label>Business Type / Detail</label><input id="nlType" placeholder="Restaurant, website nahi hai">
-        <label>Source (lead kahan se mili)</label><input id="nlSource" placeholder="Google Maps listing / Instagram profile link">
-        <label>Pitch (khali chhoro to auto banegi)</label><textarea id="nlPitch" rows="3"></textarea>
-        <button class="btn full" id="addLeadBtn">Lead Add Karo</button>
+        <label for="nlCountry">Country</label>
+        <input id="nlCountry" value="Pakistan">
+        <label for="nlCity">City</label>
+        <input id="nlCity" placeholder="Enter the city">
+        <label for="nlArea">Area</label>
+        <input id="nlArea" placeholder="Enter the area">
+        <label for="nlType">Business Type / Details</label>
+        <input id="nlType" placeholder="Business type and website status">
+        <label for="nlSource">Source</label>
+        <input id="nlSource" placeholder="Where this lead was found">
+        <label for="nlPitch">Pitch</label>
+        <textarea id="nlPitch" rows="3" placeholder="Leave empty to use the standard English pitch"></textarea>
+        <button class="btn full" id="addLeadBtn">Add Lead</button>
       </div>
+
       <div class="card">
-        <h2>Bulk Leads Import (JSON)</h2>
-        <p class="mut">JSON array paste karo. Har lead mein name, phone, channel, country, city, area, type, source, section ho. Duplicate number wali lead skip ho jayegi.</p>
-        <textarea id="bulkJson" rows="6" placeholder='[{"name":"ABC Restaurant","phone":"+923001234567","channel":"whatsapp","country":"Pakistan","city":"Karachi","area":"Lyari","type":"Restaurant","source":"Google Maps","section":"website"}]' style="margin-top:10px"></textarea>
-        <button class="btn full" id="bulkBtn">Bulk Import Karo</button>
-        <p class="mut" id="bulkResult" style="margin-top:9px"></p>
+        <h2>Bulk Lead Import (JSON)</h2>
+        <p class="mut">Paste a JSON array. Each lead needs name, phone, channel, country, city, area, type, source and section. Leads with a duplicate phone number are skipped automatically.</p>
+        <textarea id="bulkJson" rows="6" placeholder="Paste the JSON array here" style="margin-top:14px"></textarea>
+        <button class="btn full" id="bulkBtn">Import Leads</button>
+        <p class="mut mt" id="bulkResult"></p>
       </div>
-      <h2>Recent Leads</h2>
+
+      <div class="section-title"><h2>Recent Leads</h2></div>
       <div id="recentLeads"></div>
     </div>
 
     <div id="tab-deals" class="atab hidden">
-      <h2>Deal Requests</h2>
+      <div class="section-title"><h2>Deal Requests</h2></div>
+      <p class="mut">Partners submit closed deals here. Enter the final deal amount to calculate their commission.</p>
       <div id="dealRequests"></div>
-      <h2 style="margin-top:20px">Pending Commission</h2>
+      <div class="section-title"><h2>Pending Commission</h2></div>
       <div id="pendingDeals"></div>
-      <h2 style="margin-top:20px">Sab Deals</h2>
+      <div class="section-title"><h2>All Deals</h2></div>
       <div id="allDeals"></div>
     </div>
 
     <div id="tab-withdrawals" class="atab hidden">
-      <h2>Pending Withdrawals</h2>
+      <div class="section-title"><h2>Pending Withdrawals</h2></div>
+      <p class="mut">Pay the partner, then mark the withdrawal as paid with the transaction ID and payment screenshot.</p>
       <div id="pendingWd"></div>
-      <h2 style="margin-top:20px">Sab Withdrawals</h2>
+      <div class="section-title"><h2>All Withdrawals</h2></div>
       <div id="allWd"></div>
     </div>
 
     <div id="tab-settings" class="atab hidden">
       <div class="card">
         <h2>Commission Settings</h2>
-        <label>Website Deal Commission %</label>
-        <input id="setWebsite" inputmode="numeric">
-        <label>TradeBull Credit Deposit Commission %</label>
-        <input id="setTradebull" inputmode="numeric">
-        <button class="btn full" id="saveSettingsBtn">Save Karo</button>
+        <p class="mut">Set the percentage a partner earns on each completed deal.</p>
+        <label for="setWebsite">Website Deal Commission (%)</label>
+        <input id="setWebsite" inputmode="numeric" placeholder="Enter a percentage">
+        <label for="setTradebull">TradeBull Credit Deposit Commission (%)</label>
+        <input id="setTradebull" inputmode="numeric" placeholder="Enter a percentage">
+        <button class="btn full" id="saveSettingsBtn">Save Settings</button>
       </div>
     </div>
   </section>
