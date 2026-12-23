@@ -18,7 +18,7 @@ let settings = { websitePct: 20, tradebullPct: 20 };
 let availLeads = [];
 let myLeads = [];
 let section = "website";
-let loc = { country: null, city: null, area: null };
+let loc = { cat: null, country: null, city: null, area: null };
 
 const ICONS = {
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>',
@@ -58,15 +58,58 @@ function channelBadge(ch){
   const m = map[(ch||"").toLowerCase()] || ["b-th", ch||"Lead"];
   return `<span class="badge ${m[0]}">${esc(m[1])}</span>`;
 }
+function categoryOf(lead){
+  const t = ((lead.type||"")+" "+(lead.name||"")).toLowerCase();
+  const has = (...ks) => ks.some(k => t.includes(k));
+  if (has("pizza","burger","fast food","fries")) return "Pizza & Fast Food";
+  if (has("salon","barber","beauty","spa","hair")) return "Salon & Beauty";
+  if (has("mobile phone","mobile shop","mobile store","mobiles","mobile accessories","mobile dealer","iphone","samsung phone","phone shop","phone store","accessories shop")) return "Mobile & Accessories";
+  if (has("cctv","security camera","surveillance")) return "Security & CCTV";
+  if (has("electronic","electric","appliance","tv ","fridge","ac repair")) return "Electronics";
+  if (has("tile","sanitary","marble","ceramic","bathroom fitting")) return "Tiles, Sanitary & Marble";
+  if (has("jewel","gold","silver")) return "Jewellery";
+  if (has("garment","fabric","cloth","tailor","boutique","fashion","abaya","kurta")) return "Garments & Fabric";
+  if (has("pharmacy","medical","clinic","dental","hospital","surgical")) return "Medical & Pharmacy";
+  if (has("auto","bike","scooty","scooter","motor","car ","tyre","tire")) return "Auto, Bike & Scooty";
+  if (has("furniture","sofa","bed ","wardrobe","interior")) return "Furniture & Interior";
+  if (has("hotel","guest house","resort","lodge")) return "Hotel & Stay";
+  if (has("academy","school","college","institute","coaching","education","tuition")) return "Education & Academy";
+  if (has("cafe","coffee","bakery","cake","sweets","mithai","sheermal")) return "Cafe & Bakery";
+  if (has("restaurant","food","bbq","biryani","kitchen","dhaba","seafood","meat","chicken")) return "Restaurant & Food";
+  if (has("store","mart","shop","general","grocery","kirana","super")) return "General Store & Mart";
+  return "Other Business";
+}
+function guidanceFor(cat){
+  const g = {
+    "Pizza & Fast Food": "website par poora menu, deals aur prices honge, customer seedha WhatsApp par order karega",
+    "Restaurant & Food": "website par poora menu aur prices honge, customer seedha WhatsApp par order ya table booking karega",
+    "Cafe & Bakery": "website par cakes aur items ki photos prices ke saath hongi, customer seedha WhatsApp par order karega",
+    "Salon & Beauty": "website par services aur rates honge, customer seedha WhatsApp par appointment book karega",
+    "Mobile & Accessories": "website par mobiles aur accessories ki photos prices ke saath hongi, customer seedha WhatsApp par order karega",
+    "Electronics": "website par products ki photos aur prices hongi, customer seedha WhatsApp par enquiry aur order karega",
+    "Security & CCTV": "website par camera packages aur rates honge, customer seedha WhatsApp par quotation mangega",
+    "Tiles, Sanitary & Marble": "website par designs ka catalog aur rates honge, customer seedha WhatsApp par enquiry karega",
+    "Garments & Fabric": "website par designs ka catalog prices ke saath hoga, customer seedha WhatsApp par order karega",
+    "Jewellery": "website par designs ki photos hongi, customer seedha WhatsApp par rate aur order ki baat karega",
+    "Medical & Pharmacy": "website par services aur timing hogi, customer seedha WhatsApp par dawai ka order ya appointment karega",
+    "Auto, Bike & Scooty": "website par models aur parts ki photos prices ke saath hongi, customer seedha WhatsApp par enquiry karega",
+    "Furniture & Interior": "website par furniture designs ki photos aur prices hongi, customer seedha WhatsApp par order karega",
+    "Hotel & Stay": "website par rooms ki photos aur rates honge, guest seedha WhatsApp par booking karega",
+    "Education & Academy": "website par courses aur fees ki maloomat hogi, student seedha WhatsApp par admission ki baat karega",
+    "General Store & Mart": "website par products aur prices honge, customer seedha WhatsApp par order karega"
+  };
+  return g[cat] || "website par aap ke business ki maloomat, products aur prices honge, customer seedha WhatsApp par rabta karega";
+}
 function pitchFor(lead){
   if (lead.section === "tradebull")
     return "Assalam o Alaikum. Ek tool hai TradeBull (tradebull.fly.dev) jo Forex, Deriv aur Binance Futures market ko analyse karke UP/DOWN % chances, confidence aur reasons batata hai. Signup par 10 credits free milte hain, pehle free mein khud use karke dekhein, result pasand aaye to aage bhi use kar sakte hain.";
+  const guide = guidanceFor(categoryOf(lead));
   const st = String(lead.status || "").toUpperCase();
   if (st === "IMPROVE")
-    return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki website pehle se hai. Hum usay aur behtar bana sakte hain, jahan customer aap ke products ya menu dekh kar seedha WhatsApp par order ya booking karega. Agar aap chahein to main aap ko demo bhej dun?`;
+    return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki website pehle se hai. Hum usay aur behtar bana sakte hain — ${guide}. Agar aap chahein to main details bhej deta hun.`;
   if (st === "CREATE")
-    return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki abhi website nahi hai. Hum aap ke business ke liye professional website bana sakte hain jahan customer aap ke products ya menu dekh kar seedha WhatsApp par order karega. Agar aap chahein to main aap ko demo bhej dun?`;
-  return `Assalam o Alaikum. Hum ${lead.name} ke liye professional website bana sakte hain jahan customer aap ke products ya menu dekh kar seedha WhatsApp par order karega. Agar aap chahein to main aap ko demo bhej dun?`;
+    return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki abhi website nahi hai. Hum aap ke business ke liye professional website bana sakte hain — ${guide}. Agar aap chahein to main details bhej deta hun.`;
+  return `Assalam o Alaikum. Hum ${lead.name} ke liye professional website bana sakte hain — ${guide}. Agar aap chahein to main details bhej deta hun.`;
 }
 function sourceLine(lead){
   const src = lead.source || lead.postLink || lead.profileUrl || "";
@@ -177,51 +220,58 @@ function renderHome(){
 }
 
 /* ---------- Leads location filter ---------- */
-$("secWebsite").onclick = () => { section="website"; loc={country:null,city:null,area:null}; $("secWebsite").classList.add("on"); $("secTradebull").classList.remove("on"); renderLoc(); };
-$("secTradebull").onclick = () => { section="tradebull"; loc={country:null,city:null,area:null}; $("secTradebull").classList.add("on"); $("secWebsite").classList.remove("on"); renderLoc(); };
+$("secWebsite").onclick = () => { section="website"; loc={cat:null,country:null,city:null,area:null}; $("secWebsite").classList.add("on"); $("secTradebull").classList.remove("on"); renderLoc(); };
+$("secTradebull").onclick = () => { section="tradebull"; loc={cat:null,country:null,city:null,area:null}; $("secTradebull").classList.add("on"); $("secWebsite").classList.remove("on"); renderLoc(); };
 
 function sectionLeads(){ return availLeads.filter(l => (l.section||"website") === section); }
 function renderLoc(){
   const leads = sectionLeads();
   const area = $("locArea"); const list = $("leadList");
   list.innerHTML = "";
-  const crumbs = [section==="website"?"Website Leads":"TradeBull Leads", loc.country, loc.city, loc.area].filter(Boolean);
+  const crumbs = [section==="website"?"Website Leads":"TradeBull Leads", loc.cat, loc.country, loc.city, loc.area].filter(Boolean);
   let html = `<div class="crumbs">` +
     crumbs.map((c,i) => `${i?'<span class="sep">/</span>':""}<span class="crumb ${i===crumbs.length-1?"on":""}">${esc(c)}</span>`).join("") +
     `<span class="crumb">${leads.length} available</span></div>`;
-  if (loc.country) html += `<button class="btn ghost sm" id="locBack">${ICONS.back} Back</button>`;
+  if (loc.cat || loc.country) html += `<button class="btn ghost sm" id="locBack">${ICONS.back} Back</button>`;
 
   const locButtons = counts => Object.entries(counts).sort((a,b)=>b[1]-a[1])
     .map(([c,n]) => `<button class="locbtn" data-loc-val="${esc(c)}"><span class="loc-l">${ICONS.pin}${esc(c)}</span><span style="display:flex;align-items:center;gap:10px"><span class="cnt">${n} leads</span><span class="chev">${ICONS.chev}</span></span></button>`).join("");
 
   let level = null;
-  if (!loc.country) {
-    level = "country";
+  const catLeads = (section==="website" && loc.cat) ? leads.filter(l => categoryOf(l)===loc.cat) : leads;
+  if (section==="website" && !loc.cat) {
+    level = "cat";
     const counts = {};
-    leads.forEach(l => counts[l.country||"Other"] = (counts[l.country||"Other"]||0)+1);
+    leads.forEach(l => { const c = categoryOf(l); counts[c] = (counts[c]||0)+1; });
     html += leads.length ? locButtons(counts)
       : emptyState("No leads available yet", "There are no leads in this section right now. New leads are added regularly, please check back soon.");
+  } else if (!loc.country) {
+    level = "country";
+    const counts = {};
+    catLeads.forEach(l => counts[l.country||"Other"] = (counts[l.country||"Other"]||0)+1);
+    html += catLeads.length ? locButtons(counts)
+      : emptyState("No leads available yet", "There are no leads in this category right now. New leads are added regularly, please check back soon.");
   } else if (!loc.city) {
     level = "city";
     const counts = {};
-    leads.filter(l=>(l.country||"Other")===loc.country).forEach(l => counts[l.city||"Other"] = (counts[l.city||"Other"]||0)+1);
+    catLeads.filter(l=>(l.country||"Other")===loc.country).forEach(l => counts[l.city||"Other"] = (counts[l.city||"Other"]||0)+1);
     html += locButtons(counts);
   } else if (!loc.area) {
     level = "area";
     const counts = {};
-    leads.filter(l=>(l.country||"Other")===loc.country && (l.city||"Other")===loc.city)
+    catLeads.filter(l=>(l.country||"Other")===loc.country && (l.city||"Other")===loc.city)
       .forEach(l => counts[l.area||"Other"] = (counts[l.area||"Other"]||0)+1);
     html += locButtons(counts);
   }
   area.innerHTML = html;
   const back = $("locBack");
   if (back) back.onclick = () => {
-    if (loc.area) loc.area = null; else if (loc.city) loc.city = null; else loc.country = null;
+    if (loc.area) loc.area = null; else if (loc.city) loc.city = null; else if (loc.country) loc.country = null; else loc.cat = null;
     renderLoc();
   };
   if (level) area.querySelectorAll("[data-loc-val]").forEach(b => b.onclick = () => { loc[level] = b.dataset.locVal; renderLoc(); });
   if (loc.country && loc.city && loc.area) {
-    const sel = leads.filter(l => (l.country||"Other")===loc.country && (l.city||"Other")===loc.city && (l.area||"Other")===loc.area);
+    const sel = catLeads.filter(l => (l.country||"Other")===loc.country && (l.city||"Other")===loc.city && (l.area||"Other")===loc.area);
     list.innerHTML = sel.length ? sel.slice(0,60).map(l => leadCard(l,false)).join("")
       : emptyState("No leads in this area", "All leads in this area have been claimed. Please choose another area.");
     bindLeadButtons(list);
