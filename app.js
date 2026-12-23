@@ -100,16 +100,49 @@ function guidanceFor(cat){
   };
   return g[cat] || "website par aap ke business ki maloomat, products aur prices honge, customer seedha WhatsApp par rabta karega";
 }
+function guidanceForEn(cat){
+  const g = {
+    "Pizza & Fast Food": "the website will have your full menu, deals and prices, and customers can order directly on WhatsApp",
+    "Restaurant & Food": "the website will have your full menu and prices, and customers can order or book a table directly on WhatsApp",
+    "Cafe & Bakery": "the website will show your cakes and items with photos and prices, and customers can order directly on WhatsApp",
+    "Salon & Beauty": "the website will show your services and rates, and customers can book an appointment directly on WhatsApp",
+    "Mobile & Accessories": "the website will show mobiles and accessories with photos and prices, and customers can order directly on WhatsApp",
+    "Electronics": "the website will show your products with photos and prices, and customers can enquire and order directly on WhatsApp",
+    "Security & CCTV": "the website will show camera packages and rates, and customers can ask for a quotation directly on WhatsApp",
+    "Tiles, Sanitary & Marble": "the website will have a designs catalog with rates, and customers can enquire directly on WhatsApp",
+    "Garments & Fabric": "the website will have a designs catalog with prices, and customers can order directly on WhatsApp",
+    "Jewellery": "the website will show your designs with photos, and customers can ask rates and order directly on WhatsApp",
+    "Medical & Pharmacy": "the website will show your services and timings, and customers can order medicine or book an appointment on WhatsApp",
+    "Auto, Bike & Scooty": "the website will show models and parts with photos and prices, and customers can enquire directly on WhatsApp",
+    "Furniture & Interior": "the website will show furniture designs with photos and prices, and customers can order directly on WhatsApp",
+    "Hotel & Stay": "the website will show rooms with photos and rates, and guests can book directly on WhatsApp",
+    "Education & Academy": "the website will have course and fee information, and students can ask about admission directly on WhatsApp",
+    "General Store & Mart": "the website will show products and prices, and customers can order directly on WhatsApp"
+  };
+  return g[cat] || "the website will have your business information, products and prices, and customers can contact you directly on WhatsApp";
+}
 function pitchFor(lead){
-  if (lead.section === "tradebull")
-    return "Assalam o Alaikum. Ek tool hai TradeBull (tradebull.fly.dev) jo Forex, Deriv aur Binance Futures market ko analyse karke UP/DOWN % chances, confidence aur reasons batata hai. Signup par 10 credits free milte hain, pehle free mein khud use karke dekhein, result pasand aaye to aage bhi use kar sakte hain.";
-  const guide = guidanceFor(categoryOf(lead));
+  const pakistan = String(lead.country || "").trim().toLowerCase() === "pakistan";
+  if (lead.section === "tradebull") {
+    if (pakistan)
+      return "Assalam o Alaikum. Ek tool hai TradeBull (tradebull.fly.dev) jo Forex, Deriv aur Binance Futures market ko analyse karke UP/DOWN % chances, confidence aur reasons batata hai. Signup par 10 credits free milte hain, pehle free mein khud use karke dekhein, result pasand aaye to aage bhi use kar sakte hain.";
+    return "Assalam o Alaikum. There is a tool called TradeBull (tradebull.fly.dev) that analyses the Forex, Deriv and Binance Futures market and shows UP/DOWN % chances, confidence and reasons. You get 10 free credits on signup, try it free first and if you like the result you can keep using it.";
+  }
   const st = String(lead.status || "").toUpperCase();
+  if (pakistan) {
+    const guide = guidanceFor(categoryOf(lead));
+    if (st === "IMPROVE")
+      return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki website pehle se hai. Hum usay aur behtar bana sakte hain — ${guide}. Agar aap chahein to main details bhej deta hun.`;
+    if (st === "CREATE")
+      return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki abhi website nahi hai. Hum aap ke business ke liye professional website bana sakte hain — ${guide}. Agar aap chahein to main details bhej deta hun.`;
+    return `Assalam o Alaikum. Hum ${lead.name} ke liye professional website bana sakte hain — ${guide}. Agar aap chahein to main details bhej deta hun.`;
+  }
+  const guide = guidanceForEn(categoryOf(lead));
   if (st === "IMPROVE")
-    return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki website pehle se hai. Hum usay aur behtar bana sakte hain — ${guide}. Agar aap chahein to main details bhej deta hun.`;
+    return `Assalam o Alaikum. I saw that ${lead.name} already has a website. We can make it better — ${guide}. If you like, I can send you the details.`;
   if (st === "CREATE")
-    return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki abhi website nahi hai. Hum aap ke business ke liye professional website bana sakte hain — ${guide}. Agar aap chahein to main details bhej deta hun.`;
-  return `Assalam o Alaikum. Hum ${lead.name} ke liye professional website bana sakte hain — ${guide}. Agar aap chahein to main details bhej deta hun.`;
+    return `Assalam o Alaikum. I saw that ${lead.name} does not have a website yet. We can build a professional website for your business — ${guide}. If you like, I can send you the details.`;
+  return `Assalam o Alaikum. We can build a professional website for ${lead.name} — ${guide}. If you like, I can send you the details.`;
 }
 function sourceLine(lead){
   const src = lead.source || lead.postLink || lead.profileUrl || "";
