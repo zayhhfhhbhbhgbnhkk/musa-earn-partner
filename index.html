@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musa Earn Partner — Customer Lao, Commission Kamao</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><div class="topbar-in">
+  <div class="logo">M</div>
+  <div class="brand">Musa Earn Partner<small>Customer lao, commission kamao</small></div>
+  <div class="spacer"></div>
+  <button class="btn ghost sm hidden" id="logoutBtn">Logout</button>
+</div></div>
+
+<div class="wrap">
+  <div class="err" id="errBox"></div>
+  <div class="ok" id="okBox"></div>
+
+  <!-- AUTH -->
+  <section id="authView">
+    <h1>Free joining, koi investment nahi</h1>
+    <p class="mut">Lead lo, customer ko WhatsApp par deal karo, admin se contact karwao. Deal final ho to commission seedha tumhare wallet mein. Withdrawal EasyPaisa, JazzCash ya Bank par.</p>
+    <div class="tabs">
+      <button class="tab on" id="tabLogin">Login</button>
+      <button class="tab" id="tabRegister">Create Account</button>
+    </div>
+
+    <div class="card" id="loginCard">
+      <h2>Login</h2>
+      <label>Username</label>
+      <input id="liUser" autocomplete="username" placeholder="apna username">
+      <label>Password</label>
+      <input id="liPass" type="password" autocomplete="current-password" placeholder="password">
+      <button class="btn full" id="loginBtn">Login Karo</button>
+      <p class="mut" style="margin-top:10px">Account admin approve karega, us ke baad hi login hoga.</p>
+    </div>
+
+    <div class="card hidden" id="registerCard">
+      <h2>Create Account</h2>
+      <label>Username (sirf english letters, numbers, _ )</label>
+      <input id="rgUser" autocomplete="username" placeholder="masalan ahmed101">
+      <label>WhatsApp Number</label>
+      <input id="rgWa" inputmode="tel" placeholder="masalan 03001234567">
+      <label>Password (kam az kam 6 characters)</label>
+      <input id="rgPass" type="password" autocomplete="new-password" placeholder="password">
+      <label>Confirm Password</label>
+      <input id="rgPass2" type="password" autocomplete="new-password" placeholder="password dobara">
+      <button class="btn full" id="registerBtn">Create Account</button>
+      <p class="mut" style="margin-top:10px">Account banne ke baad admin tum se WhatsApp par baat karke approve karega.</p>
+    </div>
+  </section>
+
+  <!-- PENDING -->
+  <section id="pendingView" class="hidden">
+    <div class="card center">
+      <h2 id="pendingTitle">Account Pending Hai</h2>
+      <p class="mut" id="pendingText">Tumhara account admin ke paas approval ke liye gaya hai. Admin WhatsApp par baat karke approve karega, phir login ho jayega.</p>
+      <a class="btn" id="pendingWa" target="_blank" rel="noopener" style="margin-top:14px">Admin Ko WhatsApp Karo</a>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <section id="appView" class="hidden">
+    <div id="page-home" class="page">
+      <h1 id="helloName">Assalam o Alaikum</h1>
+      <p class="mut" id="partnerCodeLine"></p>
+      <div class="grid2" style="margin-top:12px">
+        <div class="stat"><div class="n" id="stBalance">Rs. 0</div><div class="l">Available Balance</div></div>
+        <div class="stat"><div class="n" id="stPending">Rs. 0</div><div class="l">Pending Commission</div></div>
+        <div class="stat"><div class="n" id="stMyLeads">0</div><div class="l">Meri Leads</div></div>
+        <div class="stat"><div class="n" id="stAvail">0</div><div class="l">Available Leads</div></div>
+      </div>
+      <div class="card">
+        <h3>Commission Rates</h3>
+        <p class="meta" id="ratesLine">Load ho raha hai...</p>
+      </div>
+      <div class="card">
+        <h3>Kaam Kaise Karna Hai</h3>
+        <p class="meta">1. Leads mein ja kar lead lo.<br>2. WhatsApp button se customer ko ready message bhejo.<br>3. Customer interested ho to admin se contact karwao.<br>4. Deal final ho to usi lead par "Deal Final" dabao.<br>5. Commission wallet mein aayega, withdrawal kar lo.</p>
+      </div>
+    </div>
+
+    <div id="page-leads" class="page hidden">
+      <h1>Leads</h1>
+      <div class="tabs">
+        <button class="tab on" id="secWebsite">Website Leads</button>
+        <button class="tab" id="secTradebull">TradeBull Leads</button>
+      </div>
+      <div id="locArea"></div>
+      <div id="leadList"></div>
+    </div>
+
+    <div id="page-myleads" class="page hidden">
+      <h1>Meri Leads</h1>
+      <p class="mut">Jo leads tum ne li hain, sirf tumhein dikhti hain.</p>
+      <div id="myLeadList"></div>
+    </div>
+
+    <div id="page-deals" class="page hidden">
+      <h1>Meri Deals</h1>
+      <div id="dealList"></div>
+    </div>
+
+    <div id="page-wallet" class="page hidden">
+      <h1>Wallet</h1>
+      <div class="card center">
+        <div class="mut">Available Balance</div>
+        <div class="big" id="walletBalance">Rs. 0</div>
+      </div>
+      <div class="card">
+        <h2>Withdrawal Lagao</h2>
+        <label>Amount (Rs.)</label>
+        <input id="wdAmount" inputmode="numeric" placeholder="masalan 1000">
+        <label>Method</label>
+        <select id="wdMethod">
+          <option>EasyPaisa</option><option>JazzCash</option><option>Bank</option>
+        </select>
+        <label>Account Number</label>
+        <input id="wdAccount" placeholder="account number">
+        <label>Account Title (naam)</label>
+        <input id="wdTitle" placeholder="account par jo naam hai">
+        <button class="btn full" id="wdBtn">Withdrawal Submit Karo</button>
+        <p class="mut" style="margin-top:9px">Submit karte hi amount balance se cut ho jayega aur pending withdrawal mein chala jayega.</p>
+        <a class="btn ghost full hidden" id="wdWaBtn" target="_blank" rel="noopener">Admin Ko WhatsApp Par Detail Bhejo</a>
+      </div>
+      <h2>Withdrawal History</h2>
+      <div id="wdList"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="bottomnav hidden" id="bottomNav"><div class="bottomnav-in">
+  <button class="navbtn on" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Home</button>
+  <button class="navbtn" data-page="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Leads</button>
+  <button class="navbtn" data-page="myleads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Meri Leads</button>
+  <button class="navbtn" data-page="deals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 12h8M12 8v8"/><circle cx="12" cy="12" r="9"/></svg>Deals</button>
+  <button class="navbtn" data-page="wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>Wallet</button>
+</div></nav>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
