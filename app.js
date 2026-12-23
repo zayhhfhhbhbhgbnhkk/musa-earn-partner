@@ -60,8 +60,13 @@ function channelBadge(ch){
 }
 function pitchFor(lead){
   if (lead.section === "tradebull")
-    return "Assalam o Alaikum. Agar aap Forex, Deriv ya Binance par trade karte hain to aap TradeBull ka analysis tool free credits se try kar sakte hain. Ye tool market ki direction aur confidence batata hai. Profit ki koi guarantee nahi hoti, is liye pehle free credits se check kar lein.";
-  return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki abhi website nahi hai. Hum aap ke business ke liye professional website bana sakte hain jahan customer aap ke products ya menu dekh kar seedha WhatsApp par order karega. Agar aap chahein to main aap ko demo bhej dun?`;
+    return "Assalam o Alaikum. Ek tool hai TradeBull (tradebull.fly.dev) jo Forex, Deriv aur Binance Futures market ko analyse karke UP/DOWN % chances, confidence aur reasons batata hai. Signup par 10 credits free milte hain, pehle free mein khud use karke dekhein, result pasand aaye to aage bhi use kar sakte hain.";
+  const st = String(lead.status || "").toUpperCase();
+  if (st === "IMPROVE")
+    return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki website pehle se hai. Hum usay aur behtar bana sakte hain, jahan customer aap ke products ya menu dekh kar seedha WhatsApp par order ya booking karega. Agar aap chahein to main aap ko demo bhej dun?`;
+  if (st === "CREATE")
+    return `Assalam o Alaikum. Maine dekha ke ${lead.name} ki abhi website nahi hai. Hum aap ke business ke liye professional website bana sakte hain jahan customer aap ke products ya menu dekh kar seedha WhatsApp par order karega. Agar aap chahein to main aap ko demo bhej dun?`;
+  return `Assalam o Alaikum. Hum ${lead.name} ke liye professional website bana sakte hain jahan customer aap ke products ya menu dekh kar seedha WhatsApp par order karega. Agar aap chahein to main aap ko demo bhej dun?`;
 }
 function sourceLine(lead){
   const src = lead.source || lead.postLink || lead.profileUrl || "";
